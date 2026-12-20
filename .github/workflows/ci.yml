@@ -1,0 +1,41 @@
+# Pull-request CI: run the repo's script tests.
+# Added by hugmesh-generator#954: this repo had no workflow that runs on a pull request, so a PR could
+# merge on review alone onto a main that does not build. Same shape as hugmesh-commons' ci.yml.
+#
+# Advisory today: required status checks cannot be set on this plan (branch protection answers 403 until
+# the plan changes), so a red check does not block a merge by itself. Read it before merging.
+#
+# GitHub-hosted `ubuntu-latest`, written literally: this runs on pull_request and the repository is public,
+# so it must never name a self-hosted runner (a fork's PR runs the fork's copy of this file).
+#
+# This repo builds an image from a Dockerfile and has no compile step of its own, so the check runs the
+# repo's own script tests, the same two the release workflow runs before it builds.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A superseded run is cancelled, so the check always reflects the latest commit.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Script tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Release channel rules
+        run: bash scripts/test-release-channel.sh
+
+      - name: Route relay host check
+        run: bash scripts/test-route-relay-host.sh
