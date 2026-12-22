@@ -572,10 +572,17 @@ With these values, a JWT with `iss=https://id.alpha.example.com` yields
   The be-gateway does not see this: it still validates the internal Casdoor JWT.
   It is why admin-bff stays the CRUD owner of `gateway_route_access` while
   account and session **data** stays in admin-bff-db.
-- 🚧 **Upstream supply-chain hardening.** Checksum and GPG verification of base
-  images and binaries is being added in the generator and base build pipeline, not
-  here. This overlay gets the hardened base image on its next build, because
-  `GATEWAY_IMAGE` is pinned by tag.
+- 🚧 **Upstream supply-chain hardening** ([#5](https://github.com/hugmesh/hugmesh-be-gateway/issues/5)).
+  Done upstream: both `eclipse-temurin` `FROM` lines in the `hugmesh-gateway`
+  Dockerfile are pinned by digest, and its `DockerfileBaseImageDigestGuardTest`
+  fails on any tag-only `FROM` (hugmesh-gateway#52). The generator verifies the
+  tool binaries it downloads against a checksum manifest and `gpg --verify`
+  (`scripts/_download-lib.sh`). Not done: the base image's `apt-get install curl`
+  layer is not pinned or verified, nothing refreshes the digests automatically, and
+  the base build pipeline has no checksum or GPG step of its own. This overlay
+  inherits the base through `GATEWAY_IMAGE`: a release build is held to
+  `PINNED_GATEWAY_IMAGE` (a version tag) in `.github/workflows/release.yml`, and a
+  local build defaults to `hugmesh-systems/hugmesh-gateway:dev`.
 
 ## Security and license
 
